@@ -9,7 +9,7 @@
     "build": "node scripts/build.mjs",
     "typecheck": "node ../../node_modules/typescript/bin/tsc --noEmit",
     "test": "node ../../node_modules/tsx/dist/cli.mjs --test tests/*.test.ts",
-    "test:browser": "node tests/browser.mjs"
+    "test:browser": "node tests/workspace.mjs"
   },
   "dependencies": {
     "@codemirror/commands": "6.11.1",

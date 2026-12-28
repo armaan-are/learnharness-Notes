@@ -232,8 +232,12 @@ describe("desktop window chrome", () => {
 		runInNewContext(readFileSync(new URL("../electron/preload.cjs", import.meta.url), "utf8"), context);
 		assert.equal(bridge.platform, "win32");
 		assert.deepEqual(Object.keys(bridge).sort(), [
-			"chatgpt", "checkForUpdates", "chooseAttachmentFolder", "dismissStartupMessage", "expandWindow", "getPathForFile", "getUpdateState", "getZoom", "installUpdate", "onOpenSettings", "onUpdateStatus", "onZoom", "openPluginsFolder", "platform", "setAppearance", "subscriptions", "takeStartupMessage", "uiPreferences",
+			"chatgpt", "checkForUpdates", "chooseAttachmentFolder", "dismissStartupMessage", "expandWindow", "getPathForFile", "getUpdateState", "getZoom", "installUpdate", "onOpenSettings", "onUpdateStatus", "onZoom", "openPluginsFolder", "platform", "setAppearance", "setNotesDirty", "subscriptions", "takeStartupMessage", "uiPreferences",
 		]);
+		const reportDirty = bridge.setNotesDirty as (value: unknown) => void;
+		reportDirty(true);
+		reportDirty({ text: "Never send document contents to the main process" });
+		assert.deepEqual(sent.splice(0), [["lh:notes-dirty", true], ["lh:notes-dirty", false]]);
 		const appearance = { mode: "light", background: "#eeeeee" };
 		(bridge.setAppearance as (a: unknown) => void)(appearance);
 		const preferences = bridge.uiPreferences as { read(key: string): string; write(key: string, value: string): void };

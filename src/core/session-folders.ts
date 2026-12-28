@@ -188,6 +188,7 @@ export function folderDeletionScope(directory: SourceDirectory, folderId: string
 		if (source.kind === "chat") chatIds.push(source.id);
 		if (source.kind === "notes") noteIds.push(source.id);
 	}
+	for (const [id, p] of Object.entries(organization.placements)) if (id.startsWith("fn:") && p.folderId && inside.has(p.folderId)) noteIds.push(id);
 	return { parentId: folder.parentId, folderIds, chatIds: chatIds.sort(), noteIds: noteIds.sort() };
 }
 

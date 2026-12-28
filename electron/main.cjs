@@ -160,6 +160,28 @@ let subscriptionChild = null;
 let desktopAPISecret = null;
 let reopenWindow = null;
 const trustedAppWindows = new Set();
+const unsavedNotes = new Set();
+let notebookQuitApproved = false;
+let notebookQuitPending = false;
+async function flushWindowNotes(win) {
+	if (win.isDestroyed() || win.webContents.isCrashed()) return true;
+	try {
+		return await win.webContents.executeJavaScript("window.flushNotebook?.() ?? true");
+	} catch (error) {
+		log("Could not flush notes: " + error.message);
+		return win.isDestroyed();
+	}
+}
+function afterNotesSaved(continuation) {
+	if (notebookQuitPending) return;
+	notebookQuitPending = true;
+	Promise.all([...unsavedNotes].map(flushWindowNotes)).then(results => {
+		notebookQuitPending = false;
+		if (!results.every(Boolean)) return;
+		notebookQuitApproved = true;
+		continuation();
+	});
+}
 
 // A GUI shell must never die to a stray exception (EPIPE dialogs, a race
 // in an event handler): the window + child server are the product, and
@@ -389,7 +411,20 @@ function createWindow(url, beforeLoad) {
 	});
 
 	trustedAppWindows.add(win);
-	win.once("closed", () => trustedAppWindows.delete(win));
+	function checkNotes(event) {
+		if (notebookQuitApproved || !unsavedNotes.has(win)) return;
+		event.preventDefault();
+		flushWindowNotes(win).then(ok => {
+			if (win.isDestroyed()) return;
+			if (ok) win.close();
+			else win.once("close", checkNotes);
+		});
+	}
+	win.once("close", checkNotes);
+	win.once("closed", () => {
+		trustedAppWindows.delete(win);
+		unsavedNotes.delete(win);
+	});
 	const allowedOrigin = () => new URL(url).origin;
 	// Deny-by-default; the ONLY grants are media (mic/STT groundwork) and
 	// clipboard-sanitized-write — the copy affordances in the transcript
@@ -546,6 +581,10 @@ function checkForUpdates({ manual = false } = {}) {
 }
 
 function installUpdateNow() {
+	if (!notebookQuitApproved && unsavedNotes.size) {
+		afterNotesSaved(installUpdateNow);
+		return;
+	}
 	// Kill the server BEFORE the quit-and-install (see block comment).
 	try {
 		killServer();
@@ -556,6 +595,12 @@ function installUpdateNow() {
 }
 
 function setupAutoUpdater() {
+	// A locally signed Notes build must never replace itself with an upstream release.
+	if (app.isPackaged && process.resourcesPath && require("../package.json").localNotesBuild) {
+		log("auto-update: local Notes build — updater disabled");
+		reportUpdateStatus("disabled");
+		return;
+	}
 	if (!app.isPackaged) {
 		log("auto-update: dev build — updater disabled");
 		reportUpdateStatus("disabled");
@@ -708,7 +753,14 @@ async function main() {
 	});
 
 	// The child must not outlive us — cover every quit path.
-	app.on("before-quit", killServer);
+	app.on("before-quit", event => {
+		if (!notebookQuitApproved && unsavedNotes.size && event) {
+			event.preventDefault();
+			afterNotesSaved(() => app.quit());
+			return;
+		}
+		killServer();
+	});
 	process.on("exit", killServer);
 	process.on("SIGHUP", killServer);
 
@@ -850,6 +902,12 @@ async function main() {
 	// The renderer's first paint can race did-finish-load — it asks for
 	// the current factor itself (mirrors "lh:zoom" pushes).
 	ipcMain.handle("lh:zoom:get", (event) => BrowserWindow.fromWebContents(event.sender)?.webContents.getZoomFactor() ?? 1);
+	ipcMain.on("lh:notes-dirty", (event, dirty) => {
+		const win = BrowserWindow.fromWebContents(event.sender);
+		if (!trustedAppWindows.has(win) || !trustedSender(event, new URL(url).origin, BrowserWindow)) return;
+		if (dirty === true) unsavedNotes.add(win);
+		else unsavedNotes.delete(win);
+	});
 	ipcMain.on("lh:expand-window", (event, minimumCssWidth) => expandAppWindow(event, minimumCssWidth, {
 		BrowserWindow, screen, trustedAppWindows, origin: new URL(url).origin, sidebarThreshold: SIDEBAR_AUTOCLOSE,
 	}));

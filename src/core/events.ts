@@ -23,6 +23,8 @@ export interface ServerEvents {
 	"chats-changed": Record<string, never>;
 	/** Source inventory, display names, or organizational folders changed. */
 	"sources-changed": Record<string, never>;
+	/** The local editable notebook changed. Subscribers refetch without receiving note text on the bus. */
+	"notebook-changed": Record<string, never>;
 	/** Web subscription state changed. No account or credential data on the bus. */
 	"subscriptions-changed": Record<string, never>;
 	/** A chat's record changed WITHOUT a turn (the silent dismissal write).
@@ -54,6 +56,7 @@ export const SERVER_EVENT_TYPES = [
 	"jobs-changed",
 	"activity-changed",
 	"chats-changed",
+	"notebook-changed",
 	"sources-changed",
 	"subscriptions-changed",
 	"record-changed",

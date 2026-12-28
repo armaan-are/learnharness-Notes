@@ -36,10 +36,10 @@ const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : 
 
 /** The folder Delete's wording (owner, 2026-11-18): the session dialog's
  *  shape, plural, saying what goes and where notes move. */
-export function folderDeleteCopy(input: { sessions: number; noRecord?: number; subfolders: number; notes: number; parentName: string | null }): DeleteDialogCopy {
+export function folderDeleteCopy(input: { sessions: number; noRecord?: number; subfolders: number; notes: number; editable?: number; parentName: string | null }): DeleteDialogCopy {
 	const what = [count(input.sessions, "session", "sessions"), ...(input.subfolders ? [count(input.subfolders, "subfolder", "subfolders")] : [])].join(" and ");
 	const notes = input.notes
-		? ` ${count(input.notes, "imported notes file", "imported notes files")} inside ${input.notes === 1 ? "moves" : "move"} to ${input.parentName === null ? "the top level" : `“${input.parentName}”`}.`
+		? ` ${count(input.notes, input.editable ? "note file" : "imported notes file", input.editable ? "note files" : "imported notes files")} inside ${input.notes === 1 ? "moves" : "move"} to ${input.parentName === null ? "the top level" : `“${input.parentName}”`}.`
 		: "";
 	const allWithoutRecord = input.noRecord === input.sessions;
 	const records = allWithoutRecord ? "messages and background jobs" : "messages, background jobs, and extraction records";
@@ -48,7 +48,7 @@ export function folderDeleteCopy(input: { sessions: number; noRecord?: number; s
 		label: "Delete folder",
 		testid: "delete-folder-dialog",
 		heading: "Delete folder?",
-		body: `This permanently removes the folder and the ${what} inside — the sessions’ ${records}.${graphNote}${notes} This cannot be undone.`,
+		body: input.sessions === 0 ? `This removes the folder and its subfolders.${notes}` : `This permanently removes the folder and the ${what} inside — the sessions’ ${records}.${graphNote}${notes} This cannot be undone.`,
 		traces: allWithoutRecord ? null : {
 			title: "Also remove their graph traces",
 			body: "These sessions’ topics, links, and events leave the graph too. Topics other sessions or imported notes also cover survive; topics only these sessions created are removed entirely.",

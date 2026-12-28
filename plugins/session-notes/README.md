@@ -1,17 +1,39 @@
 # Session Notes
 
-Enable **Session Notes** in **Settings → Core plugins**, then use **Open Notes** on a saved teaching or practice session (including plugin session kinds of either shape) to open the Notes tab and start typing. The default shortcut is **⌘⇧N** on macOS and **Ctrl+Shift+N** elsewhere; change it under **Settings → Keyboard** if your browser reserves that shortcut. A newly opened note puts the caret at the end; invoking **Open Notes** again returns to the current selection. **Add to Notes** appends the selected tutor text without opening or focusing the note. It does not send anything to a model.
+**Take Notes** at the top of the sidebar opens the notebook. It works without any plugins. Enable **Settings → Core plugins → Session Notes** to edit the same documents next to saved teaching and practice sessions. Use **Open Notes** (Cmd/Ctrl+Shift+N) for the default session note. Select a different document from the panel menu or use **New note** for an independent document.
 
-Notes are a single editable Markdown document. Headings, emphasis, list and quote text, and ordinary code are editable text styled with the host’s typography. Click or move the caret into syntax to see its Markdown markers. Press Tab to indent or Shift+Tab to outdent. Highlighting text uses the browser; copying takes the selected Markdown source. Notes uses the host renderer for tables, diagrams, and math, including `$…$` and `\(…\)` inline and fenced `$$` and standalone `\[…\]` for display math.
+**Add to Notes (session)** appends selected tutor text to the default session note even when another document is visible. The selection is stored as Markdown. Click a rendered Markdown block to edit its source. Use the Markdown button to insert another block. Private notes are separate from the graph’s Extract files action.
 
-Notes does not render the whole document as a transcript. Top-level code fences stay editable and use the host’s syntax colours when available. Unknown languages stay plain. A Mermaid diagram shows source in the same code well while the caret is inside it, and renders again when the caret leaves. Code nested in lists or quotes can stay as plain source. Setext headings, unfinished syntax, links and footnotes that depend on definitions elsewhere in the note, and legacy display delimiters mixed into a prose line can stay as source. Soft breaks and complex list or quote continuations can wrap differently because editor lines remain source lines. Host Markdown widgets do not include transcript controls or contributed fence widgets.
+## Writing
 
-Notes autosave after 500 ms without edits and request a save immediately when you close the Notes panel or leave the session. If a save fails, Notes shows the error and lets you retry. A note is one UTF-8 `<sessionId>.md` in the plugin’s data directory; opening a blank note does not create a file. The editor attempts to save when the browser page is hidden or leaving and asks for a native unsaved-changes warning where supported. The browser does not guarantee completion on dismissal, and the current host does not wait for notes when disabling the plugin or quitting LearnHarness.
+The two columns scroll together. In the narrow panel, switch between Left and Right. Type a command followed by Space or Enter.
 
-When a save detects that the file has changed, it keeps your draft instead of overwriting the saved note. **Copy draft** recovers the unsaved Markdown; **Load saved note** asks before replacing your draft and does not write to the file. The host serializes comparisons and writes across its own windows. Atomic file replacement is not a compare-and-swap against external editors or separate host processes.
+| Command | Result |
+|---|---|
+| `/h` | Heading at the start of a line |
+| `/b` | Toggle bold |
+| `/list` | Bullet list. Tab and Shift+Tab change indentation |
+| `/c` | Code block. Repeat the command or press Escape to leave |
+| `/t` | Two-column table. Tab advances and adds rows. Enter exits |
 
-## Develop against a matching host
+Paste or drop a local image, or use the image button. Drag horizontally to resize. Click the image for presets, copy and removal. PDF export uses US Letter pages and applies its changes only to the exported copy. Each page embeds the preview as a raster image.
 
-From a LearnHarness 0.9.0 or later checkout, run `npm run plugins:setup` and `npm run plugins:build-core`. The app uses the staged `core-plugins/session-notes/` package, disabled until explicitly enabled. Notes live under `<learning data>/core-plugin-data/session-notes/`. The app does not import data from old Community copies. Use a scratch learning-data directory for development; do not install this reserved ID as a Community plugin. See [the plugin authoring guide](../../docs/plugin-authoring.md#package-and-installation) for the package layout.
+## Organization and recovery
 
-Run `npm --prefix plugins/session-notes test` for the store, editor source ranges and highlighting. After staging Core packages, use `npm --prefix plugins/session-notes run test:browser` for Core discovery and native right-panel behavior with local Chrome (`CHROME_PATH` if needed). The browser check uses a fresh temporary profile and does not assess appearance.
+The two modes share one local folder hierarchy. Top-level folders are groups. A session note follows its session until you move the note independently. Choose **Follow session folder** to reconnect placement. Deleting a session preserves its note. Closing an open note leaves it in the library.
+
+The host stores each note and its images in a single JSON file under `<learning data>/notebook/`. Folder placements use the same local organization file as the session sidebar. The host rejects stale revisions, retains a local draft on a failed save and offers Retry, Copy draft and Load saved note. Dismissal recovery uses the browser session's storage and is limited by its quota. Deleted documents move to `notebook/Trash/`.
+
+## Import
+
+Open **Take Notes → Import notes** to copy old Session Notes Markdown files. Opening a linked session note also picks up its existing Markdown. Originals in `core-plugin-data/session-notes/` remain unchanged. New edits are saved to the shared notebook.
+
+For a Functional Note library, quit the Swift app and run this from the LearnHarness checkout on macOS with Swift installed.
+
+```sh
+swift scripts/convert-functional-note.swift "$HOME/Library/Application Support/Functional Note" "$HOME/Downloads/Functional Note.json"
+```
+
+Select the new JSON bundle in **Import notes**. Review counts and any conversion errors before importing. Folder names alone never merge libraries. Reimporting the same IDs skips existing items. The bundle contains private text and embedded images. Keep it local.
+
+Migration snapshots and document checksums live under `notebook/imports/<batch>/`. For an immediate rollback, close LearnHarness and back up its current learning data. Restore the batch’s `organization-before.json` as `graph/source-organization.json` only if no further organization changes were made. Preserve the documents listed in the manifest separately. The original Swift library and Markdown files remain available to their original readers.

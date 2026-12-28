@@ -6,15 +6,45 @@
   </picture>
 </p>
 
-<p align="center"><strong>An agent harness for learning.</strong></p>
+# LearnHarness Notes
 
-<p align="center">
-  <a href="https://learnharness.ai">Download</a> ·
-  <a href="#how-it-works">How it works</a> ·
-  <a href="docs/README.md">Documentation</a> ·
-  <a href="https://github.com/amosblomqvist/learnharness/issues">Issues</a> ·
-  <a href="https://discord.gg/5tCHHQEB2e">Discord</a>
-</p>
+This fork of [LearnHarness by Amos Blomqvist](https://github.com/amosblomqvist/learnharness) adds Functional Note’s two-column notebook to the same workspace as teaching and practice. Switch between **Learn** and **Take Notes** at the top of the sidebar. Both views use the same local notes and folders.
+
+[Build the Mac app](#build-the-mac-app) · [Import existing notes](plugins/session-notes/README.md#import) · [Documentation](docs/README.md)
+
+## Take Notes
+
+Start with **New Group** to organize a course or **New Note** to write immediately. You can take notes without configuring an AI provider.
+
+- Put lecture notes on the left and examples or questions on the right. Both columns scroll together.
+- Type `/h` for a heading, `/b` for bold, `/list` for bullets, `/c` for code or `/t` for a table. Press Space or Enter to apply the command.
+- Paste or drop images, drag to resize them, and search both columns. Drag notes between folders or into **Open Notes**.
+- Choose **PDF** to preview US Letter pages. Adjust paper color, headings and text size for the export without changing the note.
+
+### Write alongside a lesson
+
+Enable **Settings → Core plugins → Session Notes**. Open a saved teaching or practice session and press **⌘⇧N** on Mac or **Ctrl+Shift+N** elsewhere. Select tutor text and choose **Add to Notes (session)** to append it to that session’s note. Switch to **Take Notes** to expand the editor.
+
+Session notes follow their session’s folder until you move them independently. Deleting a session keeps its note. Notes stay local to the current library. Adding material to the knowledge graph is a separate action.
+
+## Build the Mac app
+
+On Apple Silicon, install Node 26 and Xcode with the macOS SDK. Run these commands from a terminal.
+
+```sh
+git clone https://github.com/armaan-are/learnharness-Notes.git
+cd learnharness-Notes
+npm ci
+npm run plugins:setup
+npm run desktop:mac:local
+open dist/mac-arm64/LearnHarness.app
+```
+
+The local build is ad hoc signed and runs without a separate development server. It skips Apple notarization and automatic upstream updates. Rebuild after pulling changes. The desktop app uses `~/Library/Application Support/LearnHarness/`, separate from the browser development server. If you already use the upstream desktop app, back up that folder before trying the fork.
+
+See the [notebook guide](plugins/session-notes/README.md) for the macOS Swift converter, Markdown import, shortcuts and recovery instructions.
+
+## Learn
 
 LearnHarness uses AI agents to plan and teach lessons from your current understanding to your goal. It builds a detailed picture of what you understand and how you reason. That picture is updated as you learn.
 
@@ -43,21 +73,13 @@ Future teaching sessions can read the graph instead of starting from scratch. Pr
 
 ![LearnHarness knowledge graph](docs/assets/knowledge-graph.png)
 
-## Download and get started
-
-**[Download from learnharness.ai](https://learnharness.ai)** · [GitHub Releases](https://github.com/amosblomqvist/learnharness/releases)
-
-- **macOS (Apple Silicon):** signed and notarized DMG. Drag the app to Applications.
-- **Windows (x64):** run the installer. It is currently unsigned; Windows may show an “unknown publisher” or SmartScreen warning.
-- **Linux (x64):** make the AppImage executable and open it, or install the Debian/Ubuntu `.deb`.
+## Set up teaching and practice
 
 Choose your models, then start a session with what you want to understand. You can use provider API keys, supported subscription connections in the desktop app, an installed [Claude Code CLI](docs/claude-code.md), or a [custom OpenAI-compatible endpoint](docs/custom-providers.md), including a local model server. Dictation supports cloud services, a custom transcription server, and on-device Parakeet with an explicitly downloaded speech model.
 
 For optional web search, add a key under Settings → Providers → Search for Tavily, Brave, Exa, Firecrawl, hosted Ollama, or DeepSeek Search. DeepSeek Search sends queries to DeepSeek and uses your account balance. Adding a DeepSeek model key alone does not activate search.
 
 See [Getting started](docs/getting-started.md) for model setup, dictation, files, and notes imports, and [context, caching, and costs](docs/compaction-accounting.md) for advanced cache preferences.
-
-All three platforms support in-app updates.
 
 ## Your keys, your data
 
@@ -79,7 +101,7 @@ See the [documentation index](docs/README.md) for all guides, [development](docs
 
 For trusted local plugins, start with the [authoring guide and capability map](docs/plugin-authoring.md), or open **Settings → Community plugins → Download authoring skill** for the guide, examples and SDK in one ZIP. To publish a release ZIP for automatic Community catalog discovery, see [Get your plugin discovered](docs/plugin-authoring.md#get-your-plugin-discovered). Use [`examples/plugins/`](examples/plugins/) for small runnable templates, [`plugins/`](plugins/) for feature source projects, and the [host architecture](docs/plugin-architecture.md) for internals.
 
-Questions, bug reports, and feature requests: [GitHub Issues](https://github.com/amosblomqvist/learnharness/issues).
+For changes specific to this fork, see [LearnHarness Notes](https://github.com/armaan-are/learnharness-Notes).
 
 Security vulnerabilities: report privately as described in [SECURITY.md](SECURITY.md), not in public issues.
 

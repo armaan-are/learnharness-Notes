@@ -9,8 +9,12 @@ export interface SourceFolder {
 	createdAt: string;
 	/** Original picker-relative directory, retained through renames/moves. */
 	importPath?: string;
+	icon?: number;
+	tint?: number;
 }
 export interface SourcePlacement {
+	follow?: string;
+	position?: number;
 	folderId: string | null;
 	/** Imported-file display override only; chat titles live in ChatStore. */
 	name?: string;
@@ -52,7 +56,8 @@ export const placementOf = (state: SourceOrganization, id: string): SourcePlacem
 	Object.hasOwn(state.placements, id) ? state.placements[id] : undefined;
 
 export function folderIsEmpty(state: SourceOrganization, id: string, sourceIds: ReadonlySet<string>): boolean {
-	return !state.folders.some((f) => f.parentId === id)
+	return !Object.entries(state.placements).some(([key,p]) => key.startsWith("fn:") && p.folderId === id)
+		&& !state.folders.some((f) => f.parentId === id)
 		&& ![...sourceIds].some((sourceId) => placementOf(state, sourceId)?.folderId === id);
 }
 
@@ -79,6 +84,8 @@ export function parseSourceOrganization(raw: unknown): SourceOrganization {
 	for (const f of r.folders) {
 		if (!f || typeof f.id !== "string" || !f.id || ids.has(f.id) || typeof f.name !== "string" || !f.name.trim()
 			|| (f.parentId !== null && typeof f.parentId !== "string") || typeof f.createdAt !== "string"
+			|| (f.icon !== undefined && (!Number.isInteger(f.icon) || f.icon < 0 || f.icon > 39))
+			|| (f.tint !== undefined && (!Number.isInteger(f.tint) || f.tint < 0 || f.tint > 7))
 			|| (f.importPath !== undefined && typeof f.importPath !== "string")) return fail();
 		ids.add(f.id);
 	}
@@ -86,6 +93,8 @@ export function parseSourceOrganization(raw: unknown): SourceOrganization {
 	for (const f of state.folders) if (!canMoveFolder(state, f.id, f.parentId)) return fail();
 	for (const p of Object.values(state.placements)) {
 		if (!p || typeof p !== "object" || (p.folderId !== null && !ids.has(p.folderId))
+			|| (p.follow !== undefined && typeof p.follow !== "string")
+			|| (p.position !== undefined && !Number.isSafeInteger(p.position))
 			|| (p.name !== undefined && (typeof p.name !== "string" || !p.name.trim()))) return fail();
 	}
 	return state;
@@ -119,6 +128,7 @@ export function applyOrganizationAction(state: SourceOrganization, action: Exclu
 	}
 	if (action.action === "move" && action.kind === "source") {
 		if (!sourceIds.has(action.id)) throw new Error("Source no longer exists.");
+		for (const [key, p] of Object.entries(next.placements)) if (key.startsWith("fn:") && p.follow === action.id) p.folderId = action.parentId;
 		next.placements = { ...next.placements, [action.id]: { ...placementOf(next, action.id), folderId: action.parentId } };
 		return next;
 	}

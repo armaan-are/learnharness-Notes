@@ -14,7 +14,6 @@ fs.rmSync(output, { recursive: true, force: true });
 fs.mkdirSync(output, { recursive: true });
 const common = { absWorkingDir: root, bundle: true, target: "es2022", minify: true, legalComments: "eof" };
 const frontend = await build({ ...common, entryPoints: ["src/main.ts"], outfile: path.join(output, "main.js"), format: "esm", platform: "browser", metafile: true });
-await build({ ...common, entryPoints: ["src/backend.ts"], outfile: path.join(output, "backend.cjs"), format: "cjs", platform: "node" });
 for (const file of ["manifest.json", "README.md", "LICENSE", "THIRD-PARTY.md"]) fs.copyFileSync(path.join(root, file), path.join(output, file));
 fs.copyFileSync(path.join(root, "src/styles.css"), path.join(output, "styles.css"));
 
@@ -30,4 +29,4 @@ for (const input of Object.keys(frontend.metafile.inputs)) {
   notices.set(folder, `${pkg.name}@${pkg.version} (${pkg.license})\n${licenseFiles.map(file => fs.readFileSync(path.join(folder, file), "utf8")).join("\n")}`);
 }
 fs.writeFileSync(path.join(output, "THIRD-PARTY-LICENSES.txt"), [...notices.values()].join("\n\n----------------------------------------\n\n") + "\n");
-for (const entry of ["main.js", "backend.cjs", "styles.css"]) console.log(`${entry}: ${fs.statSync(path.join(output, entry)).size} bytes`);
+for (const entry of ["main.js", "styles.css"]) console.log(`${entry}: ${fs.statSync(path.join(output, entry)).size} bytes`);

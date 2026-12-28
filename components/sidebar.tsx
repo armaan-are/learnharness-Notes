@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { NotebookProvider, ModeSwitch, MainNotes, Tree, useBook } from "./notebook/workspace";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { MenuShell } from "@/components/menu-shell";
@@ -98,6 +99,7 @@ declare global {
 			subscriptions?: NativeSubscriptionControlBridge;
 			/** Optional minimum viewport width in CSS pixels; no argument keeps the sidebar behavior. */
 			expandWindow: (minimumCssWidth?: number) => void;
+			setNotesDirty?: (dirty: boolean) => void;
 			/** Native chrome follows the active theme (theme wave): main sets
 			 *  themeSource and repaints the window background / overlay. */
 			setAppearance?: (a: { mode: ThemeMode; background: string }) => void;
@@ -452,6 +454,7 @@ export type SessionKindFilter = SessionFilter;
 const KIND_FILTER_KEY = "lh:session-kind-filter";
 
 function SessionsSidebar() {
+	const workspace = useBook();
 	const { appearance: { compactSessionList } } = useAppearance();
 	const interactions = useInteractionLayers();
 	const { open, toggle } = useSidebar();
@@ -775,7 +778,7 @@ function SessionsSidebar() {
 		if (!folder || !scope) return;
 		setCtxFolderId(null);
 		clearFolderFailure();
-		if (scope.chatIds.length === 0) {
+		if (scope.chatIds.length === 0 && !scope.noteIds.some(id => id.startsWith("fn:"))) {
 			void fetch(`/api/graph/sources/folders/${encodeURIComponent(id)}?mode=preserve`, {
 				method: "DELETE",
 				headers: { "Content-Type": "application/json" },
@@ -790,6 +793,7 @@ function SessionsSidebar() {
 			noRecord: directory.sources.filter(source => source.hasRecord === false && scope.chatIds.includes(source.id)).length,
 			subfolders: scope.folderIds.length - 1,
 			notes: scope.noteIds.length,
+			editable: scope.noteIds.filter(id => id.startsWith("fn:")).length,
 			parentName: folder.parentId === null ? null : organization.folders.find((f) => f.id === folder.parentId)?.name ?? null,
 		};
 		setDeletingFolder({ id, name: folder.name, copy: folderDeleteCopy(input), scope });
@@ -894,7 +898,7 @@ function SessionsSidebar() {
 					>
 						<Link
 							href="/"
-							aria-label="Home"
+							aria-label="Home" onClick={() => { if (workspace.active) workspace.mode(false); }}
 							className="lh-no-drag flex size-9 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50"
 						>
 							<LhMark className="size-6" />
@@ -913,6 +917,8 @@ function SessionsSidebar() {
 					</Hint>
 				</div>
 
+				<ModeSwitch />
+				{workspace.active ? <Tree /> : <>
 				{/* Core doors always lead explicit plugin sidebar placements. */}
 				<PluginSidebarActions>
 					<button
@@ -1096,6 +1102,7 @@ function SessionsSidebar() {
 					)}
 				</OverlayScrollArea>
 
+					</>}
 					{/* Background agents (owner, sidebar round): the section is
 					    ALWAYS here — empty means empty (the header sits alone); it
 					    populates and grows when processes run. The session list is
@@ -1264,8 +1271,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 		<HostRouteLifetimeProvider pathname={pathname}>
 		<HostContentRootContext.Provider value={contentRoot}>
 			<InteractionLayersProvider><SettingsDialogProvider>
-				<SessionsSidebar />
-				<FilePathDropZone className="relative isolate min-w-0 flex-1" onContentRoot={setContentRoot}>{children}</FilePathDropZone>
+				<NotebookProvider>
+					<WorkspaceFrame setRoot={setContentRoot}>{children}</WorkspaceFrame>
+				</NotebookProvider>
 				{/* The single document-level keydown listener (keyboard wave A) —
 				    after the content in the tree, but it's window-level so order only
 				    matters for the events it dispatches, never for DOM priority. */}
@@ -1277,4 +1285,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 		</HostContentRootContext.Provider>
 		</HostRouteLifetimeProvider>
 	);
+}
+
+function WorkspaceFrame({children, setRoot}: { children: React.ReactNode; setRoot: (root: HTMLElement | null) => void }) {
+	const { active } = useBook();
+	return <>
+		<SessionsSidebar />
+		<FilePathDropZone className={active ? "hidden" : "relative isolate min-w-0 flex-1"} onContentRoot={setRoot}>{children}</FilePathDropZone>
+		<MainNotes />
+	</>;
 }

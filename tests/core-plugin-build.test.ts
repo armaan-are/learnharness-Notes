@@ -72,7 +72,8 @@ test("Core Session Notes is staged at 0.9.0, not before the app version bump", (
 	const code = path.join(root, "plugins", id, "dist");
 	fs.mkdirSync(code, { recursive: true });
 	fs.writeFileSync(path.join(code, "manifest.json"), manifest);
-	for (const entry of [main, backend, styles]) fs.writeFileSync(path.join(code, entry), "fixture asset");
+	assert.equal(backend, undefined, "the host owns note writes, with no second plugin writer");
+	for (const entry of [main, styles]) fs.writeFileSync(path.join(code, entry), "fixture asset");
 	fs.writeFileSync(path.join(root, "core-plugins.json"), JSON.stringify([id]));
 	fs.writeFileSync(path.join(root, "package.json"), JSON.stringify({ version: "0.8.0" }));
 	assert.throws(() => buildCorePlugins(root, { run() {} }), /Requires LearnHarness 0\.9\.0/);
